@@ -1,6 +1,4 @@
 import { useEffect, useState } from "react";
-import { collection, getDocs } from "firebase/firestore";
-import { db } from "../firebase/config";
 import Item from "./Item";
 
 const ItemListContainer = () => {
@@ -15,18 +13,22 @@ const ItemListContainer = () => {
     const obtenerProductos = async () => {
       try {
         setLoading(true);
-        const productosRef = collection(db, "productos");
-        const snapshot = await getDocs(productosRef);
+        // 1. Llamamos a nuestra API REST hecha en Java + Spring Boot
+        const respuesta = await fetch("http://localhost:8080/api/productos");
 
-        const docs = snapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
-        }));
+        // 2. Verificamos si el servidor respondió bien (código HTTP 200)
+        if (!respuesta.ok) {
+          throw new Error("Error en la respuesta del servidor Java");
+        }
 
-        setProductos(docs);
+        // 3. Convertimos la respuesta JSON en un Array de objetos JavaScript
+        const datos = await respuesta.json();
+
+        // 4. Guardamos los productos en el estado de React
+        setProductos(datos);
       } catch (err) {
         console.error("Error al obtener productos:", err);
-        setError("Error al cargar los productos. Por favor, recarga la página.");
+        setError("Error al cargar los productos desde el servidor Java.");
       } finally {
         setLoading(false);
       }
@@ -99,4 +101,3 @@ const ItemListContainer = () => {
 };
 
 export default ItemListContainer;
-
