@@ -1,7 +1,5 @@
 import { useParams, Link } from "react-router-dom";
 import { useState, useEffect } from "react";
-import { doc, getDoc } from "firebase/firestore";
-import { db } from "../firebase/config";
 
 const ProductDetail = () => {
   const { id } = useParams();
@@ -13,14 +11,21 @@ const ProductDetail = () => {
     const obtenerProducto = async () => {
       try {
         setCargando(true);
-        const docRef = doc(db, "productos", id);
-        const docSnap = await getDoc(docRef);
+        setError(null);
 
-        if (docSnap.exists()) {
-          setProducto({ id: docSnap.id, ...docSnap.data() });
-        } else {
+        const response = await fetch('http://localhost:8080/api/productos/${id}');
+        
+        if (response.status === 404) {
           setProducto(null);
+          return
         }
+        
+        if (!response.ok) {
+          throw new Error("Error en la respuesta del servidor");
+        }
+
+        const data = await response.json();
+        setProducto(data);
       } catch (err) {
         console.error("Error al traer el detalle:", err);
         setError("Hubo un error al cargar el producto.");
@@ -29,7 +34,7 @@ const ProductDetail = () => {
       }
     };
 
-    obtenerProducto();
+  void obtenerProducto();
   }, [id]);
 
   if (cargando) return <p style={{ textAlign: "center" }}>Cargando detalle...</p>;
